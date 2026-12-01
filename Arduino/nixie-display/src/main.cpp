@@ -1,7 +1,7 @@
 #include <Arduino.h>
 #include <ShiftRegister74HC595.h>
 #include <FastLED.h>
-#include <DS3231.h>
+#include <RTClib.h>
 #include <Wire.h>
 #include <FlashStorage_SAMD.h>
 #include "Button.h"
@@ -75,7 +75,7 @@ Button button4(7);
 const int EEPROM_SIGNATURE = 0xBEEFDEED;
 
 // time
-DS3231 Clock;
+RTC_DS3231 Clock;
 byte Hour = 0;
 byte Minute = 0;
 byte Second = 0;
@@ -166,7 +166,7 @@ void setup()
   FastLED.setBrightness(ledsBrightness);
 
   Wire.begin();
-  Clock.setClockMode(false);
+  Clock.begin();
 
   button1.onSinglePress(onOff);
   #ifdef AUTO_OFF_DELAY
@@ -487,10 +487,10 @@ void incTime()
  */
 void getTime()
 {
-  static bool h12, pmtime;
-  Hour = Clock.getHour(h12, pmtime);
-  Minute = Clock.getMinute();
-  Second = Clock.getSecond();
+  DateTime now = Clock.now();
+  Hour = now.hour();
+  Minute = now.minute();
+  Second = now.second();
   
   Serial.print("Clock time: ");
   printTime();
@@ -501,9 +501,7 @@ void getTime()
  */
 void saveTime()
 {
-  Clock.setHour(Hour);
-  Clock.setMinute(Minute);
-  Clock.setSecond(Second);
+  Clock.adjust(DateTime(2000, 1, 1, Hour, Minute, Second));
 
   Serial.print("Update time: ");
   printTime();
